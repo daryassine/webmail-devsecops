@@ -1,0 +1,4 @@
+{
+  "_example": { "id": "CVE-2025-12345", "reason": "Not exploitable: feature disabled", "expires": "2027-01-31" },
+  "exceptions": []
+}
