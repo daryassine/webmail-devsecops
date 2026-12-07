@@ -1,0 +1,8 @@
+{
+  "semgrep": { "block": ["error"], "warn": ["warning"] },
+  "trivy": {
+    "block": ["CRITICAL"],
+    "warn": ["HIGH"],
+    "ignore_packages": ["linux-libc-dev"]
+  }
+}

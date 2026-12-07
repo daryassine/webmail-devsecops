@@ -94,3 +94,26 @@ jobs:
         with:
           name: trivy-reports
           path: trivy-*.sarif
+
+  # ---------- 4. Security gate (blocking policy) ----------
+  security-gate:
+    name: Security Gate (policy)
+    runs-on: ubuntu-latest
+    needs: [secrets-scan, sast, sca-image]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download scan reports
+        uses: actions/download-artifact@v4
+        with:
+          path: reports
+      - name: Apply blocking policy
+        env:
+          SECRETS_RESULT: ${{ needs.secrets-scan.result }}
+        run: python3 security/policy_check.py
+      - name: Save policy report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: policy-report
+          path: reports/policy-report.json
