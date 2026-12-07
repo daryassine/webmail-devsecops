@@ -19,7 +19,7 @@ def location(res):
         return "-"
 
 findings = []
-sarif_files = glob.glob("reports/**/*.sarif", recursive=True)
+sarif_files = [f for f in glob.glob("reports/**/*.sarif", recursive=True) if os.path.isfile(f)]
 if not sarif_files:
     print("No scan reports found: cannot verify security, blocking.")
     sys.exit(1)
