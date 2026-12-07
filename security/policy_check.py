@@ -27,12 +27,14 @@ if not sarif_files:
 for path in sarif_files:
     for run in json.load(open(path)).get("runs", []):
         tool = run["tool"]["driver"]["name"]
+        rule_levels = {r["id"]: r.get("defaultConfiguration", {}).get("level", "warning")
+                       for r in run["tool"]["driver"].get("rules", [])}
         for res in run.get("results", []):
             rule = res.get("ruleId", "?")
             text = res.get("message", {}).get("text", "")
             pkg = ""
             if "semgrep" in tool.lower():
-                pol, sev = policy["semgrep"], res.get("level", "warning")
+                pol, sev = policy["semgrep"], res.get("level") or rule_levels.get(rule, "warning")
             elif "trivy" in tool.lower():
                 pol = policy["trivy"]
                 sev = trivy_field(text, "Severity") or "UNKNOWN"
