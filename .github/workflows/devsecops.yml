@@ -117,3 +117,49 @@ jobs:
         with:
           name: policy-report
           path: reports/policy-report.json
+
+
+            # ---------- 5. Deploy to the test environment (self-hosted VM) ----------
+  deploy:
+    name: Deploy to test environment
+    runs-on: [self-hosted, webmail-vm]
+    needs: security-gate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write environment file from GitHub Secrets
+        env:
+          PG_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+        run: |
+          printf 'POSTGRES_DB=roundcube\nPOSTGRES_USER=roundcube\nPOSTGRES_PASSWORD=%s\n' "$PG_PASSWORD" > .env
+      - name: Build and deploy
+        run: docker compose up -d --build --remove-orphans
+      - name: Wait until the webmail is up
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs -o /dev/null http://localhost:8080; then echo "Webmail is up"; exit 0; fi
+            sleep 5
+          done
+          echo "Webmail did not start in time"; docker compose ps; exit 1
+
+  # ---------- 6. DAST (OWASP ZAP) ----------
+  dast:
+    name: DAST (OWASP ZAP)
+    runs-on: [self-hosted, webmail-vm]
+    needs: deploy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run ZAP baseline scan
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:8080 -r zap-report.html -J zap-report.json -I || true
+      - name: Apply DAST policy
+        run: python3 security/zap_gate.py zap/zap-report.json
+      - name: Save ZAP reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-reports
+          path: zap/

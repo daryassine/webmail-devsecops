@@ -1,3 +1,4 @@
+name: webmail-devsecops
 x-logging: &default-logging
   driver: json-file
   options:
@@ -34,7 +35,8 @@ services:
     logging: *default-logging
 
   roundcube:
-    image: roundcube/roundcubemail:latest-apache
+    build: ./app
+    image: webmail-devsecops/roundcube:latest
     container_name: webmail-roundcube
     restart: unless-stopped
     depends_on:
