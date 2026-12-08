@@ -134,6 +134,12 @@ jobs:
           printf 'POSTGRES_DB=roundcube\nPOSTGRES_USER=roundcube\nPOSTGRES_PASSWORD=%s\n' "$PG_PASSWORD" > .env
       - name: Build and deploy
         run: docker compose up -d --build --remove-orphans
+      - name: Deploy monitoring stack
+        env:
+          GRAFANA_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+        run: |
+          printf 'GRAFANA_ADMIN_PASSWORD=%s\n' "$GRAFANA_PASSWORD" > monitoring/.env
+          docker compose -f monitoring/docker-compose.yml up -d --remove-orphans
       - name: Wait until the webmail is up
         run: |
           for i in $(seq 1 30); do
