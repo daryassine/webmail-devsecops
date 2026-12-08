@@ -4,5 +4,6 @@
     "block": ["CRITICAL"],
     "warn": ["HIGH"],
     "ignore_packages": ["linux-libc-dev"]
-  }
+  },
+  "zap": { "block_risk": 3, "warn_risk": 2 }
 }
