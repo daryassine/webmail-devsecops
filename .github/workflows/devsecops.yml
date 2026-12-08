@@ -134,12 +134,6 @@ jobs:
           printf 'POSTGRES_DB=roundcube\nPOSTGRES_USER=roundcube\nPOSTGRES_PASSWORD=%s\n' "$PG_PASSWORD" > .env
       - name: Build and deploy
         run: docker compose up -d --build --remove-orphans
-      - name: Deploy monitoring stack
-        env:
-          GRAFANA_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
-        run: |
-          printf 'GRAFANA_ADMIN_PASSWORD=%s\n' "$GRAFANA_PASSWORD" > monitoring/.env
-          docker compose -f monitoring/docker-compose.yml up -d --remove-orphans
       - name: Wait until the webmail is up
         run: |
           for i in $(seq 1 30); do
@@ -169,3 +163,17 @@ jobs:
         with:
           name: zap-reports
           path: zap/
+    # ---------- 7. Publish security metrics to Prometheus (self-hosted VM) ----------
+  publish-security-metrics:
+    name: Publish security metrics
+    runs-on: [self-hosted, webmail-vm]
+    needs: [security-gate, dast]
+    if: always() && github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download reports
+        uses: actions/download-artifact@v4
+        with:
+          path: reports
+      - name: Push metrics to the Pushgateway
+        run: python3 security/push_metrics.py
