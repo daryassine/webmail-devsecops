@@ -33,7 +33,7 @@ groups:
           severity: critical
         annotations:
           summary: "Webmail is DOWN"
-          description: "The availability probe cannot reach {{ $$labels.instance }} for more than 1 minute."
+          description: "The availability probe cannot reach {{ .Labels.instance }} for more than 1 minute."
 
       - uid: webmail-slow
         title: Webmail slow response time
@@ -62,7 +62,7 @@ groups:
           severity: warning
         annotations:
           summary: "Webmail response time above 1 second"
-          description: "Response time is {{ $$values.A }} s (threshold: 1 s) for more than 2 minutes."
+          description: "Response time is {{ .Values.A.Value }} s (threshold: 1 s) for more than 2 minutes."
 
       - uid: vm-high-cpu
         title: High CPU usage
@@ -91,7 +91,7 @@ groups:
           severity: warning
         annotations:
           summary: "VM CPU above 80%"
-          description: "CPU usage is {{ $$values.A }} % for more than 2 minutes."
+          description: "CPU usage is {{ .Values.A.Value }} % for more than 2 minutes."
 
       - uid: vm-high-memory
         title: High memory usage
@@ -120,7 +120,7 @@ groups:
           severity: warning
         annotations:
           summary: "VM memory above 85%"
-          description: "Memory usage is {{ $$values.A }} % for more than 2 minutes."
+          description: "Memory usage is {{ .Values.A.Value }} % for more than 2 minutes."
 
   # ---------------- Security (results pushed by the pipeline) ----------------
   - orgId: 1
@@ -155,7 +155,7 @@ groups:
           severity: warning
         annotations:
           summary: "Security gate BLOCKED a pipeline run"
-          description: "Branch {{ $$labels.branch }}: the last pipeline run was blocked by the security policy. See the DevSecOps - Security dashboard and GitHub Actions."
+          description: "Branch {{ .Labels.branch }}: the last pipeline run was blocked by the security policy. See the DevSecOps - Security dashboard and GitHub Actions."
 
       - uid: secret-detected
         title: Secret detected in repository
@@ -184,4 +184,4 @@ groups:
           severity: critical
         annotations:
           summary: "SECRET DETECTED by Gitleaks"
-          description: "Branch {{ $$labels.branch }}: a secret was found in the pushed code. Revoke it and remove it from the Git history."
+          description: "Branch {{ .Labels.branch }}: a secret was found in the pushed code. Revoke it and remove it from the Git history."
