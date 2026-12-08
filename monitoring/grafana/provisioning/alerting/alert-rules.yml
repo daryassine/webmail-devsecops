@@ -1,0 +1,187 @@
+apiVersion: 1
+groups:
+  # ---------------- Webmail & infrastructure health ----------------
+  - orgId: 1
+    name: webmail-health
+    folder: DevSecOps
+    interval: 30s
+    rules:
+      - uid: webmail-down
+        title: Webmail down
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: probe_success{job="webmail-http"}
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 1m
+        noDataState: Alerting
+        execErrState: Alerting
+        labels:
+          severity: critical
+        annotations:
+          summary: "Webmail is DOWN"
+          description: "The availability probe cannot reach {{ $$labels.instance }} for more than 1 minute."
+
+      - uid: webmail-slow
+        title: Webmail slow response time
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: probe_duration_seconds{job="webmail-http"}
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [1] }
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "Webmail response time above 1 second"
+          description: "Response time is {{ $$values.A }} s (threshold: 1 s) for more than 2 minutes."
+
+      - uid: vm-high-cpu
+        title: High CPU usage
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[1m])))
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [80] }
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "VM CPU above 80%"
+          description: "CPU usage is {{ $$values.A }} % for more than 2 minutes."
+
+      - uid: vm-high-memory
+        title: High memory usage
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [85] }
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "VM memory above 85%"
+          description: "Memory usage is {{ $$values.A }} % for more than 2 minutes."
+
+  # ---------------- Security (results pushed by the pipeline) ----------------
+  - orgId: 1
+    name: devsecops-security
+    folder: DevSecOps
+    interval: 1m
+    rules:
+      - uid: security-gate-blocked
+        title: Security gate blocked a pipeline run
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: devsecops_gate_blocked == 1 and on(branch) (time() - devsecops_last_run_timestamp_seconds) < 900
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "Security gate BLOCKED a pipeline run"
+          description: "Branch {{ $$labels.branch }}: the last pipeline run was blocked by the security policy. See the DevSecOps - Security dashboard and GitHub Actions."
+
+      - uid: secret-detected
+        title: Secret detected in repository
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: devsecops_secrets_detected == 1 and on(branch) (time() - devsecops_last_run_timestamp_seconds) < 900
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "SECRET DETECTED by Gitleaks"
+          description: "Branch {{ $$labels.branch }}: a secret was found in the pushed code. Revoke it and remove it from the Git history."
